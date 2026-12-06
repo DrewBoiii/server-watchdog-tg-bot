@@ -1,5 +1,6 @@
 package org.example.service
 
+import kotlinx.coroutines.CancellationException
 import mu.KLogging
 import org.example.dto.DockerContainerDto
 import org.example.dto.DockerContainerStatsDto
@@ -51,6 +52,8 @@ class DockerMessageService(
 
             dockerService.restartContainerBy(containerName)
             "Container $containerName was restarted"
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during restart container $containerName: ${e.message}" }
             "Error during restart container $containerName"
@@ -69,6 +72,8 @@ class DockerMessageService(
 
             dockerService.stopContainerBy(containerName)
             "Container $containerName was stopped"
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during stop container $containerName: ${e.message}" }
             "Error during stop container $containerName"
@@ -87,6 +92,8 @@ class DockerMessageService(
                 .joinToString("\n\n") { formatContainerStat(it) }
 
             "📊 Containers stats:\n\n$formattedStats"
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during retrieve containers stats: ${e.message}" }
             "Error during retrieve containers stats"

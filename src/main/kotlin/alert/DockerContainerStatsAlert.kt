@@ -15,17 +15,17 @@ import org.example.utils.calculateRamPercentage
 import org.example.utils.getContainerName
 import kotlin.time.Duration.Companion.milliseconds
 
-class SimpleDockerMonitoringAlertService(
+class DockerContainerStatsAlert(
     private val alertChatId: Long,
     private val messageSender: MessageSender,
     private val dockerService: DockerService,
     private val alertConfig: ApplicationConfig.AlertProperties
-) {
+) : MonitoringAlert {
 
     private val alertedRamContainers = mutableSetOf<String>()
     private val alertedCpuContainers = mutableSetOf<String>()
 
-    suspend fun run() = withContext(Dispatchers.IO) {
+    override suspend fun run() = withContext(Dispatchers.IO) {
         logger.info { "Starting Docker stats monitoring alert..." }
 
         while (isActive) {
@@ -69,7 +69,7 @@ class SimpleDockerMonitoringAlertService(
             }
 
             logger.debug { "RAM: ${alertedRamContainers.joinToString(separator = ",")}" }
-            logger.debug { "CPU ${alertedCpuContainers.joinToString(separator = ",")}" }
+            logger.debug { "CPU: ${alertedCpuContainers.joinToString(separator = ",")}" }
 
             delay(alertConfig.dockerContainerPollingInterval.toMillis().milliseconds)
         }

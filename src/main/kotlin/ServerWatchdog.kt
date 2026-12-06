@@ -1,5 +1,6 @@
 package org.example
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mu.KLogging
@@ -25,6 +26,8 @@ class ServerWatchdog(
         coroutineScope.launch {
             try {
                 handleUpdate(update)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logger.error(e) { "Error while processing message: ${update?.message?.text}" }
             }

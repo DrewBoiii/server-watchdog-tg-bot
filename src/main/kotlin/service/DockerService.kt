@@ -1,9 +1,6 @@
 package org.example.service
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 import mu.KLogging
 import okhttp3.OkHttpClient
@@ -33,6 +30,8 @@ class DockerService(
             executeHttpRequest(request).use { response ->
                 Json.decodeFromString<List<DockerContainerDto>>(response.body.string())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during request to Docker API: ${e.message}" }
             emptyList()
@@ -55,9 +54,11 @@ class DockerService(
                 .post(RequestBody.EMPTY)
                 .build()
 
-            executeHttpRequest(request).use {  }
+            executeHttpRequest(request).use { }
 
             return id
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during request to Docker API: ${e.message}" }
             throw e
@@ -71,9 +72,11 @@ class DockerService(
                 .post(RequestBody.EMPTY)
                 .build()
 
-            executeHttpRequest(request).use {  }
+            executeHttpRequest(request).use { }
 
             return id
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during request to Docker API: ${e.message}" }
             throw e
@@ -102,6 +105,8 @@ class DockerService(
             executeHttpRequest(request).use { response ->
                 Json.decodeFromString<DockerContainerStatsDto>(response.body.string())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error(e) { "Error during request to Docker API: ${e.message}" }
             throw e
