@@ -1,9 +1,6 @@
 package org.example
 
 import kotlinx.coroutines.*
-import org.example.alert.DockerContainerEventAlert
-import org.example.alert.DockerContainerStatsAlert
-import org.example.alert.SshLoginAlert
 import org.example.config.Config
 import org.example.dto.ALLOWED_USER_IDS_ENV_VARIABLE
 import org.example.dto.BOT_TOKEN_ENV_VARIABLE

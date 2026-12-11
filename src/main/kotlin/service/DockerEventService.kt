@@ -2,6 +2,7 @@
 
 package org.example.service
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
@@ -35,6 +36,7 @@ class DockerEventService(
             invokeImmediately = true,
         ) { cause ->
             if (cause != null) {
+                // метод readUtf8Line() блокирует поток до момента пока не вычитает перенос строки
                 call.cancel()
             }
         }
@@ -49,6 +51,7 @@ class DockerEventService(
 
                 while (true) {
                     currentCoroutineContext().ensureActive()
+
                     val rawEventLine = source.readUtf8Line()
                         ?: throw IOException("Docker API responded without success")
 
@@ -56,9 +59,10 @@ class DockerEventService(
                         try {
                             val event = Json.decodeFromString<DockerContainerEventDto>(rawEventLine)
                             emit(event)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
-                            logger.error(e) { "Error while parsing Docker event" }
-                            call.cancel()
+                            logger.error(e) { "Error while parsing Docker event: $rawEventLine" }
                         }
                     }
                 }

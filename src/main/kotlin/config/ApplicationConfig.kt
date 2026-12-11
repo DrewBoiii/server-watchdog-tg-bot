@@ -82,6 +82,12 @@ data class ApplicationConfig(
         val cpuThresholdPercentage: Double,
         @SerialName("ram-threshold-percentage")
         val ramThresholdPercentage: Double,
+        @SerialName("events-batch-window-time")
+        @Serializable(with = JavaTimeDurationSerializer::class)
+        val eventsBatchWindowTime: Duration,
+        @SerialName("events-docker-connection-max-retry")
+        @Serializable(with = JavaTimeDurationSerializer::class)
+        val eventsDockerConnectionMaxRetry: Duration,
     )
 }
 

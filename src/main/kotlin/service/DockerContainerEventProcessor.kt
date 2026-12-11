@@ -14,30 +14,58 @@ class DockerContainerEventProcessor(
     suspend fun process(container: DockerContainerEventDto) {
         logger.info { "Processing event: ${container.action}" }
 
+        val message = getProcessContainerMessage(container) ?: return
+
+        try {
+            messageSender.sendMessage(alertChatId, message)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.error(e) { "Error while processing Docker event: ${container.action}" }
+        }
+    }
+
+    suspend fun process(containers: List<DockerContainerEventDto>) {
+        val messageBuilder = StringBuilder("$ALERT_ICON Docker container events:\n")
+
+        for (container in containers) {
+            logger.info { "Processing event: ${container.action}" }
+
+            val message = getProcessContainerMessage(container) ?: continue
+
+            messageBuilder.appendLine(message)
+        }
+
+        try {
+            messageSender.sendMessage(alertChatId, messageBuilder.toString())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.error(e) { "Error while processing Docker events" }
+        }
+    }
+
+    private fun getProcessContainerMessage(container: DockerContainerEventDto): String? {
         val containerName = container.actor?.attributes?.get(CONTAINER_NAME_ATTRIBUTE)
             ?: container.actor?.id
             ?: "unknown-container"
 
-        try {
-            val eventName = container.action?.let { action ->
-                DockerContainerEventAction.entries.first { entry -> entry.value == action }
-            }
-
-            if (eventName != null) {
-                val message = buildMessage(eventName.value, containerName)
-                messageSender.sendMessage(alertChatId, message)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.error(e) { "Error while parsing Docker event: ${container.action}" }
+        val eventName = container.action?.let { action ->
+            DockerContainerEventAction.entries.firstOrNull { entry -> entry.value == action }
         }
+
+        if (eventName != null) {
+            return buildMessage(eventName.value, containerName)
+        }
+
+        return null
     }
 
     private fun buildMessage(eventName: String, containerName: String): String =
-        "Detected event $eventName for container $containerName"
+        " - detected event $eventName for container $containerName..."
 
     companion object : KLogging() {
         const val CONTAINER_NAME_ATTRIBUTE = "name"
+        const val ALERT_ICON = "\uD83D\uDEA8"
     }
 }

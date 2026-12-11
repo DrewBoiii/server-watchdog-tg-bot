@@ -24,6 +24,8 @@
   "alert": {
     "docker-container-polling-interval": "PT30s",
     "cpu-threshold-percentage": 80.0,
-    "ram-threshold-percentage": 75.0
+    "ram-threshold-percentage": 75.0,
+    "events-batch-window-time": "PT5s",
+    "events-docker-connection-max-retry": "PT30s"
   }
 }

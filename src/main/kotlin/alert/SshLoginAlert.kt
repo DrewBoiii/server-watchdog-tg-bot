@@ -41,7 +41,6 @@ class SshLoginAlert(
                     }
                 }
             } catch (e: CancellationException) {
-                logger.error(e) { "Cancelling SSH login: ${e.message}" }
                 throw e
             } catch (e: Exception) {
                 logger.error(e) { "Error while reading tail: ${e.message}" }

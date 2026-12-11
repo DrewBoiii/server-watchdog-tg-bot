@@ -31,6 +31,7 @@ class MonitoringAlertFactory(
             config.alert
         ),
         DockerContainerEventAlert(
+            alertProperties = config.alert,
             dockerEventService = dockerEventService,
             dockerContainerEventProcessor = DockerContainerEventProcessor(
                 alertChatId = alertChatId,
