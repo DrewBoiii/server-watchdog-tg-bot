@@ -9,13 +9,13 @@ import org.example.sender.MessageSender
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
-class SimpleSshLoginMonitoringAlertService(
+class SshLoginAlert(
     private val authLogPath: String,
     private val alertChatId: Long,
     private val messageSender: MessageSender,
-) {
+) : MonitoringAlert {
 
-    suspend fun run() = withContext(Dispatchers.IO) {
+    override suspend fun run() = withContext(Dispatchers.IO) {
         logger.info { "Starting SSH login monitoring alert..." }
         while (isActive) {
             // Объединяем stderr и stdout в один поток (redirectErrorStream = true),
@@ -41,7 +41,6 @@ class SimpleSshLoginMonitoringAlertService(
                     }
                 }
             } catch (e: CancellationException) {
-                logger.error(e) { "Cancelling SSH login: ${e.message}" }
                 throw e
             } catch (e: Exception) {
                 logger.error(e) { "Error while reading tail: ${e.message}" }

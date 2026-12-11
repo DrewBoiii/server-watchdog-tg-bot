@@ -1,40 +1,26 @@
 package org.example
 
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import org.example.alert.SimpleDockerMonitoringAlertService
-import org.example.alert.SimpleSshLoginMonitoringAlertService
+import kotlinx.coroutines.*
 import org.example.config.Config
 import org.example.dto.ALLOWED_USER_IDS_ENV_VARIABLE
 import org.example.dto.BOT_TOKEN_ENV_VARIABLE
 import org.example.factory.AuthLogParserFactory
 import org.example.factory.DockerHttpClientFactory
+import org.example.factory.MonitoringAlertFactory
 import org.example.handler.impl.DefaultCommandMessageHandler
 import org.example.sender.impl.DefaultMessageSender
-import org.example.service.DockerMessageService
-import org.example.service.DockerService
-import org.example.service.JvmMessageService
-import org.example.service.SshMessageService
-import org.example.service.SystemMessageService
-import org.example.service.UbuntuSshService
+import org.example.service.*
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 fun main() = runBlocking {
     val botScope = CoroutineScope(
         SupervisorJob() +
                 Executors.newSingleThreadExecutor().asCoroutineDispatcher() +
-                CoroutineExceptionHandler { _, e ->
-                    e.printStackTrace()
-                }
+                CoroutineExceptionHandler { _, e -> e.printStackTrace() }
     )
 
     val botsApplication = TelegramBotsLongPollingApplication()
@@ -76,27 +62,28 @@ fun initServerWatchdog(botToken: String, coroutineScope: CoroutineScope) = Confi
     val messageSender = DefaultMessageSender(
         telegramClient = OkHttpTelegramClient(botToken),
     )
+
+    val dockerHttpClient = DockerHttpClientFactory(config)
+        .createHttpClient()
+
     val dockerService = DockerService(
-        dockerHttpClient = DockerHttpClientFactory(config).createHttpClient(),
+        dockerHttpClient = dockerHttpClient,
     )
 
-    coroutineScope.launch {
-        // на windows не стартует :(
-        SimpleSshLoginMonitoringAlertService(
-            config.system.sshAuthLogFilePath,
-            resolveAlertChatId(),
-            messageSender
-        ).run()
-    }
+    val alertChatId = resolveAlertChatId()
 
-    coroutineScope.launch {
-        SimpleDockerMonitoringAlertService(
-            resolveAlertChatId(),
-            messageSender,
-            dockerService,
-            config.alert
-        ).run()
-    }
+    val dockerEventService = DockerEventService(
+        dockerEventHttpClient = dockerHttpClient
+            .newBuilder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build(),
+    )
+
+    MonitoringAlertFactory(config, alertChatId, messageSender, dockerService, dockerEventService)
+        .createMonitoringAlerts()
+        .forEach { monitoringAlert ->
+            coroutineScope.launch { monitoringAlert.run() }
+        }
 
     ServerWatchdog(
         messageSender = messageSender,
