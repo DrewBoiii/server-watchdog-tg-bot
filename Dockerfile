@@ -1,5 +1,5 @@
 # Этап 1: Сборка
-FROM gradle:8.13-jdk21 AS builder
+FROM gradle:9-jdk25 AS builder
 WORKDIR /app
 COPY . .
 # Даем права на выполнение gradlew, если он есть, либо используем системный gradle
@@ -7,7 +7,7 @@ RUN if [ -f gradlew ]; then chmod +x gradlew; fi
 RUN gradle build --no-daemon -x test
 
 # Этап 2: Запуск
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 # su-exec — корректный сброс привилегий для Alpine (сигналы и PID 1 работают)
